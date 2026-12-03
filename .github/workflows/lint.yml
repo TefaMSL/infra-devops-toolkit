@@ -1,0 +1,70 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ShellCheck
+        run: shellcheck --severity=error linux-bash-scripts/*.sh
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install -r cisco-backup-python/requirements.txt -r docker-monitoring/syslog-exporter/requirements.txt pyflakes
+      - name: Compile & pyflakes
+        run: |
+          python -m py_compile cisco-backup-python/*.py docker-monitoring/syslog-exporter/app.py
+          python -m pyflakes cisco-backup-python docker-monitoring/syslog-exporter
+      - name: Smoke test (dry run)
+        working-directory: cisco-backup-python
+        run: |
+          python cisco_backup.py -i inventory.example.yaml --dry-run -o /tmp/backups -l /tmp/logs
+          python config_diff.py --help > /dev/null
+
+  powershell:
+    name: PSScriptAnalyzer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analyze scripts
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $results = Invoke-ScriptAnalyzer -Path windows-ad-powershell -Recurse -Severity Error
+          $results | Format-Table -AutoSize
+          if ($results) { exit 1 }
+
+  docker:
+    name: Dockerfile & Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: docker-monitoring/Dockerfile
+          failure-threshold: error
+      - name: Validate compose file
+        working-directory: docker-monitoring
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Build image
+        run: docker build -t syslog-exporter:ci docker-monitoring
