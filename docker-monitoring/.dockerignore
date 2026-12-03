@@ -1,0 +1,3 @@
+*
+!syslog-exporter/
+syslog-exporter/__pycache__/

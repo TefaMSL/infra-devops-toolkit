@@ -1,0 +1,31 @@
+# Alertmanager routing. Replace the webhook URL with your Slack / Teams / ntfy / PagerDuty receiver.
+# Keep real webhook URLs out of git (use a local override or a secrets manager).
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: ["alertname", "instance", "host"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: critical
+      repeat_interval: 1h
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: "http://alert-webhook.example.com/alerts"
+        send_resolved: true
+
+  - name: critical
+    webhook_configs:
+      - url: "http://alert-webhook.example.com/alerts/critical"
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ["instance"]
