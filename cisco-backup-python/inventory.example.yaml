@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# Device inventory for cisco_backup.py
+#
+# Copy to inventory.yaml (git-ignored) and adjust for your environment.
+# All addresses below use RFC 5737 documentation ranges and are NOT real.
+#
+# Credentials are NEVER stored here. They are read from environment variables:
+#   NET_USERNAME, NET_PASSWORD, NET_SECRET (enable secret, optional)
+# Per-group overrides can point to different variable names via `credential_env`.
+# ---------------------------------------------------------------------------
+
+defaults:
+  device_type: cisco_ios        # any Netmiko device_type (cisco_ios, cisco_xe, cisco_nxos, cisco_asa ...)
+  port: 22
+  timeout: 30                   # seconds, TCP connect + auth
+  command: show running-config
+  enable: true                  # enter enable mode before running the command
+
+groups:
+  core:
+    devices:
+      - name: core-sw-01
+        host: 192.0.2.10
+      - name: core-sw-02
+        host: 192.0.2.11
+
+  branch:
+    credential_env:             # optional: use a separate set of env vars for this group
+      username: BRANCH_USERNAME
+      password: BRANCH_PASSWORD
+      secret: BRANCH_SECRET
+    devices:
+      - name: branch-rtr-01
+        host: 198.51.100.1
+      - name: branch-rtr-02
+        host: 198.51.100.2
+        port: 2222
+
+  security:
+    devices:
+      - name: edge-fw-01
+        host: 203.0.113.5
+        device_type: cisco_asa
+        command: show running-config
