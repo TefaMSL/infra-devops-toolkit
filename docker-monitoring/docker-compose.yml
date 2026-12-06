@@ -136,6 +136,18 @@ services:
       resources:
         limits: { cpus: "0.5", memory: 128m }
 
+  blackbox-exporter:
+    <<: *defaults
+    image: prom/blackbox-exporter:${BLACKBOX_VERSION:-v0.25.0}
+    container_name: blackbox-exporter
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64m }
+
 networks:
   monitoring:
     driver: bridge
