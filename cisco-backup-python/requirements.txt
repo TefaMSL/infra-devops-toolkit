@@ -1,4 +1,4 @@
 # Cisco IOS backup toolkit - Python 3.9+
 netmiko>=4.8.0,<5.0
-paramiko>=3.4.0
+paramiko>=5.1.0
 PyYAML>=6.0.4
